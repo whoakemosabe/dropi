@@ -2,7 +2,7 @@
 <!-- Jól icon: the drop in a Christmas hat. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="#FFEAF0F2" android:pathData="M54,29C54,29 37,47.5 37,60A17,17 0 0,0 71,60C71,47.5 54,29 54,29Z" />
-    <path android:fillColor="#FFE7B85C" android:pathData="M41,40C42,30 52,21 66,24L70,37Z" />
+    <path android:fillColor="#FFE7B85C" android:pathData="M41,40C42,31 51,25 63,28L68,37Z" />
     <path android:fillColor="#FFEAF0F2" android:pathData="M38,37.5L72,37.5A3,3 0 0,1 72,43.5L38,43.5A3,3 0 0,1 38,37.5Z" />
-    <path android:fillColor="#FFEAF0F2" android:pathData="M70,20.5m-4,0a4,4 0 1,0 8,0a4,4 0 1,0 -8,0" />
+    <path android:fillColor="#FFEAF0F2" android:pathData="M64,27m-4,0a4,4 0 1,0 8,0a4,4 0 1,0 -8,0" />
 </vector>
