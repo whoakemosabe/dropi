@@ -74,6 +74,16 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var haptics by mutableStateOf(prefs.haptics)
         private set
+    var jolSnow by mutableStateOf(prefs.jolSnow)
+        private set
+    var jolLad by mutableStateOf(prefs.jolLad)
+        private set
+    var jolCandles by mutableStateOf(prefs.jolCandles)
+        private set
+    var jolTrees by mutableStateOf(prefs.jolTrees)
+        private set
+    var appIcon by mutableStateOf(prefs.appIcon)
+        private set
 
     /** False until the first-run welcome is finished. */
     var onboarded by mutableStateOf(prefs.onboarded)
@@ -575,6 +585,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun changeUnit(u: GlucoseUnit) { unit = u; prefs.unit = u; Reminders.rescheduleAsync(context) }
     fun changeTheme(t: String) { theme = t; prefs.theme = t; Reminders.rescheduleAsync(context) }
     fun changeHaptics(on: Boolean) { haptics = on; prefs.haptics = on; Haptics.enabled = on }
+    fun changeJolSnow(on: Boolean) { jolSnow = on; prefs.jolSnow = on }
+    fun changeJolLad(on: Boolean) { jolLad = on; prefs.jolLad = on }
+    fun changeJolCandles(on: Boolean) { jolCandles = on; prefs.jolCandles = on }
+    fun changeJolTrees(on: Boolean) { jolTrees = on; prefs.jolTrees = on }
+    fun changeAppIcon(id: String) { if (AppIcons.set(context, id)) { appIcon = id; prefs.appIcon = id } }
 
     /** Check times the person usually does at another time, not yet turned down. */
     var dismissedMoves by mutableStateOf(prefs.dismissedMoves)

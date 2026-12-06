@@ -35,8 +35,9 @@ class PrivacyActivity : ComponentActivity() {
         val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val theme = Prefs(this).theme
-        C.dark = when (theme) { "light" -> false; "dark", "dracula" -> true; else -> night }
+        C.dark = when (theme) { "light" -> false; "dark", "dracula", "jol" -> true; else -> night }
         C.dracula = theme == "dracula"
+        C.jol = theme == "jol"
         setContent {
             DropiTheme {
                 Column(

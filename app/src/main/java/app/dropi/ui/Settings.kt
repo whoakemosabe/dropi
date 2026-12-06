@@ -87,20 +87,45 @@ private fun ColumnScope.SettingsContent(state: AppState, close: () -> Unit) {
         }
 
         SheetSection(tr("Appearance")) {
-            val themes = listOf("system", "dark", "light", "dracula")
+            val themes = listOf("system", "dark", "light", "dracula", "jol")
             ChoiceGrid(
                 listOf(
                     Choice(tr("System"), R.drawable.lc_settings),
                     Choice(tr("Dark"), R.drawable.lc_moon),
                     Choice(tr("Light"), R.drawable.lc_sun),
                     Choice("Dracula", R.drawable.lc_droplet),
+                    Choice("Jól", R.drawable.lc_tree_pine),
                 ),
                 themes.indexOf(state.theme).coerceAtLeast(0),
-                columns = 4,
+                columns = 3,
             ) {
                 Haptics.segment(view)
                 state.changeTheme(themes[it])
             }
+            if (state.theme == "jol") {
+                SettingsRows {
+                    SettingsToggleRow(tr("Snowfall"), tr("Stays still in battery saver"), state.jolSnow, first = true) { state.changeJolSnow(it) }
+                    SettingsToggleRow(tr("Yule Lad of the night"), tr("On Today, 11–23 December"), state.jolLad) { state.changeJolLad(it) }
+                    SettingsToggleRow(tr("Advent candles"), tr("Your streak shown as candles"), state.jolCandles) { state.changeJolCandles(it) }
+                    SettingsToggleRow(tr("Trees and candy canes"), tr("By the bottom bar"), state.jolTrees) { state.changeJolTrees(it) }
+                }
+            }
+            Text(caps(tr("App icon")), style = SectionLabel, modifier = Modifier.padding(top = 6.dp))
+            ChoiceGrid(
+                listOf(
+                    Choice(tr("Classic"), R.drawable.lc_droplet),
+                    Choice(tr("Snowflake"), R.drawable.lc_snowflake),
+                    Choice(tr("Hat"), R.drawable.lc_hat),
+                    Choice(tr("Tree"), R.drawable.lc_tree_pine),
+                    Choice(tr("Candy cane"), R.drawable.lc_candy_cane),
+                ),
+                AppIcons.ids.indexOf(state.appIcon).coerceAtLeast(0),
+                columns = 3,
+            ) {
+                Haptics.segment(view)
+                state.changeAppIcon(AppIcons.ids[it])
+            }
+            SheetHint(tr("The home screen can take a few seconds to show the new icon. If Dropi was on your home screen, you may need to add it again."))
             SettingsToggleRow(tr("Haptics"), null, state.haptics) {
                 state.changeHaptics(it)
                 Haptics.toggle(view, it)

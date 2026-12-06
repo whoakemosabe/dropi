@@ -34,38 +34,42 @@ object C {
     /** The Dracula theme (always dark). */
     var dracula by mutableStateOf(false)
 
-    private fun pick(d: Long, l: Long, dr: Long = d) = Color(if (dracula) dr else if (dark) d else l)
+    /** Jól, the Christmas theme (always dark): pine-black, frost and candle gold. */
+    var jol by mutableStateOf(false)
 
-    val Bg get() = pick(0xFF0B0C10, 0xFFF3F0E8, 0xFF0A0406)
+    private fun pick(d: Long, l: Long, dr: Long = d, j: Long = d) = Color(if (dracula) dr else if (jol) j else if (dark) d else l)
+
+    val Bg get() = pick(0xFF0B0C10, 0xFFF3F0E8, 0xFF0A0406, 0xFF0B1411)
     /** Slide-up sheets: between the page and its cards, so cards inside a sheet still stand out. */
-    val Sheet get() = pick(0xFF121318, 0xFFF8F6F0, 0xFF110609)
-    val Card get() = pick(0xFF1A1C23, 0xFFFFFDF8, 0xFF170A0E)
-    val SurfaceLight get() = pick(0xFF262932, 0xFFE9E4D8, 0xFF261018)
-    val Border get() = pick(0xFF383C47, 0xFFD6CFBF, 0xFF3D1621)
-    val GlassBorder get() = pick(0x14FFFFFF, 0x142A2418, 0x2EFF2D55)
+    val Sheet get() = pick(0xFF121318, 0xFFF8F6F0, 0xFF110609, 0xFF101B17)
+    val Card get() = pick(0xFF1A1C23, 0xFFFFFDF8, 0xFF170A0E, 0xFF15221D)
+    val SurfaceLight get() = pick(0xFF262932, 0xFFE9E4D8, 0xFF261018, 0xFF1F2F29)
+    val Border get() = pick(0xFF383C47, 0xFFD6CFBF, 0xFF3D1621, 0xFF2E4039)
+    val GlassBorder get() = pick(0x14FFFFFF, 0x142A2418, 0x2EFF2D55, 0x1AE9F0F3)
 
     /**
      * Brand fill (buttons, selected tiles, the +); [OnAccent] sits on it. Dark warm smoke with
      * champagne on it in both Dark and Light (a watch dial on paper by day); Dracula keeps its
      * blood red. Buttons also get a hairline of [AccentText].
      */
-    val Accent get() = pick(0xFF2A251B, 0xFF2A251B, 0xFFA3001B)
-    val AccentGlow get() = pick(0xFF4A4130, 0xFF4A4130, 0xFF6A1B9A)
-    val OnAccent get() = pick(0xFFEBD8AC, 0xFFEBD8AC, 0xFFFFFFFF)
+    val Accent get() = pick(0xFF2A251B, 0xFF2A251B, 0xFFA3001B, 0xFF2B2414)
+    val AccentGlow get() = pick(0xFF4A4130, 0xFF4A4130, 0xFF6A1B9A, 0xFF4A3D22)
+    val OnAccent get() = pick(0xFFEBD8AC, 0xFFEBD8AC, 0xFFFFFFFF, 0xFFF1D9A0)
 
     /** The signature colour for text, lines and thin icons: champagne by night, bronze on paper by day, Dracula's pink-red. */
-    val AccentText get() = pick(0xFFE2CB97, 0xFF7A5A1E, 0xFFFF5C7A)
+    val AccentText get() = pick(0xFFE2CB97, 0xFF7A5A1E, 0xFFFF5C7A, 0xFFE7B85C)
 
     /** The aurora itself, for the glow, the + button, the logo and the live trace. */
     val Aurora: List<Color> get() = when {
         dracula -> listOf(Color(0xFFA3001B), Color(0xFFD1123F), Color(0xFF6A1B9A))
+        jol -> listOf(Color(0xFFE7B85C), Color(0xFFC9D6DC), Color(0xFF2E6E5A))
         dark -> listOf(Color(0xFF45C8FF), Color(0xFF7B61FF), Color(0xFFD45CE0))
         else -> listOf(Color(0xFF2E9C8A), Color(0xFF7A5A1E), Color(0xFFB5627A))
     }
 
-    val Text get() = pick(0xFFF2F3F5, 0xFF1C1A16, 0xFFF6E9EC)
-    val TextSecondary get() = pick(0xFFC4C7CF, 0xFF4A4539, 0xFFCDA6B0)
-    val TextMuted get() = pick(0xFF9296A1, 0xFF6B6455, 0xFFA57E8A)
+    val Text get() = pick(0xFFF2F3F5, 0xFF1C1A16, 0xFFF6E9EC, 0xFFEAF0F2)
+    val TextSecondary get() = pick(0xFFC4C7CF, 0xFF4A4539, 0xFFCDA6B0, 0xFFC9D6DC)
+    val TextMuted get() = pick(0xFF9296A1, 0xFF6B6455, 0xFFA57E8A, 0xFF93A39E)
 
     // Range colours, checked against each theme's page and card colour (light: ≥ 4.4:1 on the paper background)
     // (contrast, colour-blind separation); they always come with a label too.

@@ -591,7 +591,10 @@ private fun StripRow(
             ).copy(lineHeight = 15.sp),
             modifier = Modifier.width(if (s.week) 76.dp else 64.dp).clearAndSetSemantics {},
         )
-        Spacer(Modifier.width(10.dp))
+        // Christmas and New Year get a small gold star, so a big day reads as the holiday it was.
+        Box(Modifier.width(14.dp), contentAlignment = Alignment.CenterStart) {
+            if (!s.week && Jol.holiday(s.first)) HolidayStar()
+        }
         Canvas(Modifier.weight(1f).height(30.dp)) {
             val pad = 4.dp.toPx()
             val w = size.width - 2 * pad

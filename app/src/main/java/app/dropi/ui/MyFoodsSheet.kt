@@ -88,6 +88,33 @@ private fun ColumnScope.MyFoodsContent(state: AppState, close: () -> Unit) {
                 }
             }
         }
+        // Jól: the Christmas foods, ready to log, in the Jól theme and from December to Þrettándinn.
+        if (C.jol || Jol.season(java.time.LocalDate.now(state.zone))) Column(Modifier.fillMaxWidth()) {
+            RuleHeader(tr("Christmas foods"), trn(Jol.foods.size, "{0} food", "{0} foods"))
+            Jol.foods.forEachIndexed { i, f ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).ruleTop(i > 0).padding(vertical = 8.dp)
+                        .semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button }
+                        .tap {
+                            Haptics.tap(view)
+                            state.myFoodsOpen = false
+                            MealWork.withSaved(f.name, app.dropi.data.Usual(f.portion, f.carbs, f.sugars))
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(Foods.display(f.name), style = inter(15.sp, FontWeight.SemiBold))
+                        Text(
+                            listOfNotNull(if (app.dropi.L.icelandic) null else f.english, Portions.shown(f.portion)).joinToString(" · "),
+                            style = mono(12.sp, color = C.TextMuted).copy(lineHeight = 17.sp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(tr("{0} g carbs", Grams.text(f.carbs)), style = mono(13.sp, color = C.Text))
+                }
+            }
+            SheetHint(tr("Carbs are estimates for one usual portion. Change the amount when you log, or check the pack."))
+        }
         if (foods.isEmpty()) {
             SheetHint(tr("None yet. When you add or change a food in a meal, turn on \"Add to My foods\"."))
             return@StickySheetBody

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jól icon: a Christmas tree. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF2F6B52" android:pathData="M54,27L69,47H62L75,66H33L46,47H39Z" />
+    <path android:fillColor="#FF8A6A3E" android:pathData="M51,66H57V75H51Z" />
+    <path android:fillColor="#FFE7B85C" android:pathData="M54,24.5m-3.5,0a3.5,3.5 0 1,0 7,0a3.5,3.5 0 1,0 -7,0" />
+    <path android:fillColor="#FFEAF0F2" android:pathData="M48,52m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0" />
+    <path android:fillColor="#FFE7B85C" android:pathData="M60,57m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0" />
+    <path android:fillColor="#FFE7B85C" android:pathData="M45,62m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0" />
+    <path android:fillColor="#FFEAF0F2" android:pathData="M62,63m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0" />
+    <path android:fillColor="#FFEAF0F2" android:pathData="M54,44m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0" />
+</vector>

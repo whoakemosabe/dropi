@@ -512,6 +512,7 @@ fun MorePage(state: AppState) {
         "dark" -> tr("Dark")
         "light" -> tr("Light")
         "dracula" -> "Dracula"
+        "jol" -> "Jól"
         else -> tr("System")
     }.lowercase(L.locale)
 

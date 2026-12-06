@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jól icon: a candy cane. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#00000000" android:strokeColor="#FFEAF0F2" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M41,44A9,9 0 0,1 59,44V80" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFD9485F" android:strokeWidth="9" android:strokeLineCap="butt" android:strokeLineJoin="round" android:pathData="M42.21,39.50A9,9 0 0,1 45.50,36.21" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFD9485F" android:strokeWidth="9" android:strokeLineCap="butt" android:strokeLineJoin="round" android:pathData="M50.00,35.00A9,9 0 0,1 54.50,36.21" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFD9485F" android:strokeWidth="9" android:strokeLineCap="butt" android:strokeLineJoin="round" android:pathData="M57.79,39.50A9,9 0 0,1 59.00,44.00" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFD9485F" android:strokeWidth="9" android:strokeLineCap="butt" android:strokeLineJoin="round" android:pathData="M59,49V54" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFD9485F" android:strokeWidth="9" android:strokeLineCap="butt" android:strokeLineJoin="round" android:pathData="M59,59V64" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFD9485F" android:strokeWidth="9" android:strokeLineCap="butt" android:strokeLineJoin="round" android:pathData="M59,69V74" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFD9485F" android:strokeWidth="9" android:strokeLineCap="butt" android:strokeLineJoin="round" android:pathData="M59,79V80" />
+</vector>

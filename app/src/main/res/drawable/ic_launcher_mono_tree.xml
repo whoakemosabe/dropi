@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon: the tree. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M54,27L69,47H62L75,66H33L46,47H39Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M51,66H57V75H51Z" />
+</vector>

@@ -95,6 +95,9 @@ fun DropiRoot(state: AppState) {
             // The glow takes the colour of the latest reading's range (Dracula keeps its own).
             val latest = state.readings.lastOrNull()
             AuroraGlow(Modifier.fillMaxWidth().height(560.dp), tint = if (!C.dracula && latest != null) C.status(state.status(latest)) else null)
+            // Jól: snow drifting over the glow, and pines along the bottom; the pages scroll over both.
+            if (C.jol && state.jolSnow) Snowfall(Modifier.fillMaxSize())
+            if (C.jol && state.jolTrees) Treeline(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = BAR_H - 4.dp))
             CompositionLocalProvider(LocalHeaderHeight provides headerDp) {
                 // The four pages slide a little in the direction of the tab (Today → Trends moves
                 // left) while cross-fading; back on any of them returns to Today.
@@ -360,6 +363,14 @@ private fun TabBar(state: AppState, backdrop: LayerBackdrop) {
                 TabItem(tr("Meals"), R.drawable.lc_utensils, state.tab == Tab.MEALS, Modifier.weight(1f)) { go(Tab.MEALS) }
                 TabItem(tr("More"), R.drawable.lc_layout_grid, state.tab == Tab.MORE, Modifier.weight(1f)) { go(Tab.MORE) }
             }
+        }
+        // Jól: snow on the shoulders (candy canes in it), and a wreath round the +.
+        if (C.jol) {
+            BarSnow(
+                edge = 30.dp, cradle = CRADLE_R + CRADLE_SHOULDER, canes = state.jolTrees,
+                modifier = Modifier.align(Alignment.TopCenter).offset(y = (-30).dp).fillMaxWidth().height(40.dp),
+            )
+            Wreath(Modifier.align(Alignment.TopCenter).offset(y = -PLUS / 2 - 7.dp).size(PLUS + 14.dp))
         }
         // The + itself: solid champagne-on-smoke, centred on the bar's top edge, in the cradle.
         val plus = rememberPress()

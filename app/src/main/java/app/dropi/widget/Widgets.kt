@@ -69,26 +69,27 @@ object Widgets {
 private class Pal(context: Context) {
     private val theme = Prefs(context).theme
 
-    fun cp(dark: Long, light: Long, dracula: Long = dark): ColorProvider = when (theme) {
+    fun cp(dark: Long, light: Long, dracula: Long = dark, jol: Long = dark): ColorProvider = when (theme) {
         "light" -> ColorProvider(Color(light))
         "dark" -> ColorProvider(Color(dark))
         "dracula" -> ColorProvider(Color(dracula))
+        "jol" -> ColorProvider(Color(jol))
         else -> androidx.glance.color.ColorProvider(day = Color(light), night = Color(dark))
     }
 
     // 1.1 "Instrument & logbook": the app's own panel and surface colours (Theme.kt C.Card,
     // C.SurfaceLight), the dark-smoke accent fill with champagne on it, champagne for marks.
-    val bg = cp(0xFF1A1C23, 0xFFFFFDF8, 0xFF170A0E)
-    val surface = cp(0xFF262932, 0xFFE9E4D8, 0xFF261018)
-    val text = cp(0xFFF2F3F5, 0xFF1C1A16, 0xFFF6E9EC)
-    val text2 = cp(0xFFC4C7CF, 0xFF4A4539, 0xFFCDA6B0)
-    val muted = cp(0xFF9296A1, 0xFF6B6455, 0xFFA57E8A)
-    val accent = cp(0xFFE2CB97, 0xFF7A5A1E, 0xFFFF5C7A)
-    val brand = cp(0xFF2A251B, 0xFF2A251B, 0xFFA3001B)
-    val onBrand = cp(0xFFEBD8AC, 0xFFEBD8AC, 0xFFFFFFFF)
+    val bg = cp(0xFF1A1C23, 0xFFFFFDF8, 0xFF170A0E, 0xFF15221D)
+    val surface = cp(0xFF262932, 0xFFE9E4D8, 0xFF261018, 0xFF1F2F29)
+    val text = cp(0xFFF2F3F5, 0xFF1C1A16, 0xFFF6E9EC, 0xFFEAF0F2)
+    val text2 = cp(0xFFC4C7CF, 0xFF4A4539, 0xFFCDA6B0, 0xFFC9D6DC)
+    val muted = cp(0xFF9296A1, 0xFF6B6455, 0xFFA57E8A, 0xFF93A39E)
+    val accent = cp(0xFFE2CB97, 0xFF7A5A1E, 0xFFFF5C7A, 0xFFE7B85C)
+    val brand = cp(0xFF2A251B, 0xFF2A251B, 0xFFA3001B, 0xFF2B2414)
+    val onBrand = cp(0xFFEBD8AC, 0xFFEBD8AC, 0xFFFFFFFF, 0xFFF1D9A0)
     /** Hairlines: champagne at 40% round the main button, the app's border colour round the rest. */
-    val edgeAccent = cp(0x66E2CB97, 0x667A5A1E, 0x66FF5C7A)
-    val edge = cp(0xFF383C47, 0xFFD6CFBF, 0xFF3D1621)
+    val edgeAccent = cp(0x66E2CB97, 0x667A5A1E, 0x66FF5C7A, 0x66E7B85C)
+    val edge = cp(0xFF383C47, 0xFFD6CFBF, 0xFF3D1621, 0xFF2E4039)
 
     fun status(s: Status): ColorProvider = when (s) {
         Status.URGENT_LOW -> cp(0xFFE0306E, 0xFFB0124F, 0xFFD6336C)

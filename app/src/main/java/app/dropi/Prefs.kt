@@ -20,10 +20,29 @@ class Prefs(context: Context) {
         get() = GlucoseUnit.fromKey(p.getString("unit", GlucoseUnit.MMOL.key))
         set(v) = p.edit { putString("unit", v.key) }
 
-    /** "system", "dark" or "light". */
+    /** "system", "dark", "light", "dracula" or "jol". */
     var theme: String
         get() = p.getString("theme", "system") ?: "system"
         set(v) = p.edit { putString("theme", v) }
+
+    /** Jól theme extras, each on until turned off. */
+    var jolSnow: Boolean
+        get() = p.getBoolean("jol_snow", true)
+        set(v) = p.edit { putBoolean("jol_snow", v) }
+    var jolLad: Boolean
+        get() = p.getBoolean("jol_lad", true)
+        set(v) = p.edit { putBoolean("jol_lad", v) }
+    var jolCandles: Boolean
+        get() = p.getBoolean("jol_candles", true)
+        set(v) = p.edit { putBoolean("jol_candles", v) }
+    var jolTrees: Boolean
+        get() = p.getBoolean("jol_trees", true)
+        set(v) = p.edit { putBoolean("jol_trees", v) }
+
+    /** The home screen icon: "classic", "flake", "hat", "tree" or "cane". */
+    var appIcon: String
+        get() = p.getString("app_icon", "classic") ?: "classic"
+        set(v) = p.edit { putString("app_icon", v) }
 
     /** The first-run welcome (units and every permission) has been through. */
     var onboarded: Boolean
