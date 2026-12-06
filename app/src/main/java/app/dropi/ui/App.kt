@@ -182,6 +182,7 @@ fun DropiRoot(state: AppState) {
         LiveSheet(state)
         InsightsSheet(state)
         MyFoodsSheet(state)
+        YuleLadsSheet(state)
         FoodsSheet(state)
         AskSheet(state)
         ChangelogSheet(state)

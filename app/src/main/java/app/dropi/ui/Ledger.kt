@@ -122,8 +122,9 @@ fun Readout(state: AppState, latest: Reading?, fmt: Fmt, now: Long, streak: Int)
             }
             if (streak >= 2) {
                 Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (C.jol && state.jolCandles) AdventCandles(streak) else Tally(streak, C.High)
-                    if (streak <= 15) Spacer(Modifier.width(10.dp))
+                    val candles = C.jol && state.jolCandles
+                    if (candles) AdventCandles(streak) else Tally(streak, C.High)
+                    if (if (candles) streak <= 50 else streak <= 15) Spacer(Modifier.width(10.dp))
                     // Never 1 here; the singular is for 21, 31… in Icelandic.
                     Text(trn(streak, "{0} day logged in a row", "{0} days logged in a row"), style = mono(12.sp, color = C.TextSecondary))
                 }

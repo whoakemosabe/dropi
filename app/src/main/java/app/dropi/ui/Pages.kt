@@ -528,6 +528,7 @@ fun MorePage(state: AppState) {
                 IndexRow(tr("Ask Dropi"), aiStatus, mark = if (Ai.usable) C.InRange else null) { state.askOpen = true }
                 IndexRow(tr("What your meals show"), null) { state.insightsOpen = true }
                 IndexRow(tr("My foods"), myFoodsCount.takeIf { it > 0 }?.toString()) { state.myFoodsOpen = true }
+                if (C.jol) IndexRow(tr("The Yule Lads"), "${Jol.inTown(java.time.LocalDate.now(state.zone))} / 13") { state.yuleOpen = true }
             }
         }
         item(key = "setup") {

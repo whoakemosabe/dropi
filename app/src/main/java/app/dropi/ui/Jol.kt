@@ -12,6 +12,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +36,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,31 +59,61 @@ import kotlin.math.sin
  */
 
 object Jol {
-    /** The 13 Yule Lads in the order they come to town, from the night before 12 December. */
-    data class Lad(val name: String, val english: String)
+    /**
+     * The 13 Yule Lads in the order they come to town, one each night from 11 December, and go
+     * home again, one a day from 25 December to Þrettándinn. [icon] is a 24-unit line drawing of
+     * the thing he's after. [trait] is read through tr(), so it follows the app's language.
+     */
+    data class Lad(val name: String, val english: String, private val traitEn: String, val icon: String) {
+        val trait: String get() = tr(traitEn)
+    }
 
     val lads = listOf(
-        Lad("Stekkjastaur", "Sheep-Cote Clod"),
-        Lad("Giljagaur", "Gully Gawk"),
-        Lad("Stúfur", "Stubby"),
-        Lad("Þvörusleikir", "Spoon-Licker"),
-        Lad("Pottaskefill", "Pot-Scraper"),
-        Lad("Askasleikir", "Bowl-Licker"),
-        Lad("Hurðaskellir", "Door-Slammer"),
-        Lad("Skyrgámur", "Skyr-Gobbler"),
-        Lad("Bjúgnakrækir", "Sausage-Swiper"),
-        Lad("Gluggagægir", "Window-Peeper"),
-        Lad("Gáttaþefur", "Doorway-Sniffer"),
-        Lad("Ketkrókur", "Meat-Hook"),
-        Lad("Kertasníkir", "Candle-Stealer"),
+        Lad("Stekkjastaur", "Sheep-Cote Clod", "Stiff peg legs. Chases the sheep in their pens.", "M4 20V9M10 20V9M16 20V9M20 20V9M2 12h20M2 17h20"),
+        Lad("Giljagaur", "Gully Gawk", "Hides in gullies, then skims the foam off the milk.", "M6 9h12l-1.5 11h-9zM6 9c1-2 3-2 4 0 1-2 3-2 4 0 1-2 3-2 4 0"),
+        Lad("Stúfur", "Stubby", "The short one. Steals pans to eat the burnt bits.", "M3.5 12a5.5 5.5 0 0 0 11 0zM14.5 12h6.5"),
+        Lad("Þvörusleikir", "Spoon-Licker", "Licks the wooden spoons clean.", "M12 3c2.5 0 3.5 2.5 3.5 4.5S14 11 12 11s-3.5-1.5-3.5-3.5S9.5 3 12 3zM12 11v10"),
+        Lad("Pottaskefill", "Pot-Scraper", "Scrapes the leftovers from the pots.", "M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM2 10h20M9 6.5c0-2 6-2 6 0"),
+        Lad("Askasleikir", "Bowl-Licker", "Hides under the bed and licks the bowls.", "M3 11h18a9 9 0 0 1-18 0zM7 11a5 4 0 0 1 10 0M10 5h4"),
+        Lad("Hurðaskellir", "Door-Slammer", "Slams the doors all night long.", "M6 21V3h12v18M3 21h18M14.5 12h0.5"),
+        Lad("Skyrgámur", "Skyr-Gobbler", "Eats every tub of skyr he finds.", "M5 9h14l-1.5 11h-11zM4 9h16M15.5 3l-3 8"),
+        Lad("Bjúgnakrækir", "Sausage-Swiper", "Climbs the rafters to steal the sausages.", "M4 15c4 5 13 4 16-7M5.5 11c3 3 8.5 2 10.5-5M4 15l1.5-4M20 8l-4-2"),
+        Lad("Gluggagægir", "Window-Peeper", "Peeps in the windows for things to take.", "M4 4h16v16H4zM12 4v16M4 12h16"),
+        Lad("Gáttaþefur", "Doorway-Sniffer", "A big nose for laufabrauð.", "M12 3a9 9 0 1 0 0.01 0M8 9l4 3 4-3M8 15l4-3 4 3"),
+        Lad("Ketkrókur", "Meat-Hook", "Hooks the hangikjöt down the chimney.", "M12 3v10a4 4 0 1 1-4-4"),
+        Lad("Kertasníkir", "Candle-Stealer", "Follows the children to steal their candles.", "M10 10h4v11h-4zM12 3c1.6 2 1.6 4 0 5-1.6-1-1.6-3 0-5z"),
     )
 
-    /** The lad who comes tonight (the night before his day), as (number 1–13, lad); null outside 11–23 December. */
-    fun tonight(date: LocalDate): Pair<Int, Lad>? {
-        if (date.month != Month.DECEMBER || date.dayOfMonth !in 11..23) return null
-        val n = date.dayOfMonth - 10
-        return n to lads[n - 1]
+    /** Where the season is on [date], for the note on Today. */
+    sealed interface Season
+    /** 1–10 December: the first comes in [nights] nights. */
+    data class Before(val nights: Int) : Season
+    /** 11–23 December: lad number [n] comes tonight. */
+    data class Tonight(val n: Int) : Season
+    /** 24 December: all 13 are in town. */
+    data object Eve : Season
+    /** 25 December – 6 January: lad number [n] goes home today. */
+    data class Leaving(val n: Int) : Season
+
+    fun season(date: LocalDate): Season? = when {
+        date.month == Month.DECEMBER && date.dayOfMonth <= 10 -> Before(11 - date.dayOfMonth)
+        date.month == Month.DECEMBER && date.dayOfMonth <= 23 -> Tonight(date.dayOfMonth - 10)
+        date.month == Month.DECEMBER && date.dayOfMonth == 24 -> Eve
+        date.month == Month.DECEMBER -> Leaving(date.dayOfMonth - 24)
+        date.month == Month.JANUARY && date.dayOfMonth <= 6 -> Leaving(date.dayOfMonth + 7)
+        else -> null
     }
+
+    /** How many are in town on [date] (counting only those already arrived). */
+    fun inTown(date: LocalDate): Int = when (val s = season(date)) {
+        is Before, null -> 0
+        is Tonight -> s.n - 1
+        Eve -> 13
+        is Leaving -> 13 - s.n
+    }
+
+    /** The lad who comes tonight (the night before his day), as (number 1–13, lad); null outside 11–23 December. */
+    fun tonight(date: LocalDate): Pair<Int, Lad>? = (season(date) as? Tonight)?.let { it.n to lads[it.n - 1] }
 
     /** Days that get a star in Trends: Þorláksmessa, 24–26 and 31 December, 1 January. */
     fun holiday(date: LocalDate): Boolean =
@@ -87,7 +121,7 @@ object Jol {
             (date.month == Month.JANUARY && date.dayOfMonth == 1)
 
     /** When the Christmas foods show in My foods without the Jól theme: December to Þrettándinn. */
-    fun season(date: LocalDate): Boolean =
+    fun foodSeason(date: LocalDate): Boolean =
         date.month == Month.DECEMBER || (date.month == Month.JANUARY && date.dayOfMonth <= 6)
 
     /**
@@ -252,51 +286,186 @@ fun Wreath(modifier: Modifier) {
     }
 }
 
-/** The streak as Advent candles, one lit for each day in a row (up to 15, then just the number). */
+/**
+ * The streak as Advent candles, in bundles like the tally: a tall candle for every five days and
+ * a short one for each day over (31 days: six tall, one short). Past 50 days it's just the number.
+ */
 @Composable
-fun AdventCandles(count: Int, modifier: Modifier = Modifier, max: Int = 15) {
+fun AdventCandles(count: Int, modifier: Modifier = Modifier, max: Int = 50) {
     if (count > max || count < 1) return
-    val w = 10.dp
+    val tall = count / 5
+    val short = count % 5
+    val w = 8.dp
     val gap = 4.dp
-    Canvas(modifier.width(w * count + gap * (count - 1)).height(24.dp).clearAndSetSemantics {}) {
+    val n = tall + short
+    Canvas(modifier.width(w * n + gap * (n - 1) + (if (tall > 0 && short > 0) 4.dp else 0.dp)).height(26.dp).clearAndSetSemantics {}) {
         val step = (w + gap).toPx()
         val cw = 5.dp.toPx()
-        for (i in 0 until count) {
-            val cx = i * step + w.toPx() / 2
-            drawRect(Jol.Frost, Offset(cx - cw / 2, 8.dp.toPx()), androidx.compose.ui.geometry.Size(cw, size.height - 8.dp.toPx()))
-            drawOval(Jol.Gold, Offset(cx - 2.6.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(5.2.dp.toPx(), 7.dp.toPx()))
+        val flameH = 7.dp.toPx()
+        var x0 = 0f
+        for (i in 0 until n) {
+            val isTall = i < tall
+            if (i == tall && tall > 0) x0 += 4.dp.toPx()
+            val cx = x0 + w.toPx() / 2
+            val top = if (isTall) flameH + 1.dp.toPx() else size.height - 12.dp.toPx()
+            drawRect(Jol.Frost, Offset(cx - cw / 2, top), androidx.compose.ui.geometry.Size(cw, size.height - top))
+            drawOval(Jol.Gold, Offset(cx - 2.6.dp.toPx(), top - flameH - 1.dp.toPx()), androidx.compose.ui.geometry.Size(5.2.dp.toPx(), flameH))
+            x0 += step
         }
     }
 }
 
-/** Today, 11–23 December: which Yule Lad comes tonight. */
+/** A Yule Lad's line drawing (24-unit path) in a square tile; the tile is lit for tonight's. */
 @Composable
-fun YuleLadNote(date: LocalDate) {
-    val (n, lad) = Jol.tonight(date) ?: return
-    Row(
-        Modifier.fillMaxWidth().ruleTop().padding(top = 12.dp, bottom = 4.dp).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
+fun LadIcon(lad: Jol.Lad, lit: Boolean, ink: Color, size: Dp = 44.dp) {
+    val path = remember(lad.icon) { androidx.compose.ui.graphics.vector.PathParser().parsePathString(lad.icon).toPath() }
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(size)
+            .ladTile(lit)
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(36.dp).clearAndSetSemantics {}) {
-            val c = Offset(size.width / 2, size.height / 2)
-            drawCircle(Jol.Gold, size.minDimension / 2 - 1.dp.toPx(), c, style = Stroke(1.dp.toPx()))
-            val u = size.width / 34f
-            val hat = Path().apply { moveTo(11 * u, 23 * u); quadraticTo(17 * u, 6 * u, 23 * u, 23 * u); close() }
-            drawPath(hat, Jol.Frost)
-            drawCircle(Jol.Gold, 2 * u, Offset(17 * u, 9 * u))
-            drawLine(Jol.Frost, Offset(10 * u, 24 * u), Offset(24 * u, 24 * u), 1.6f * u, StrokeCap.Round)
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(caps(tr("Yule Lad · {0} of 13", n.toString())), style = mono(12.sp, FontWeight.Medium, Jol.Gold, 0.08f))
-            Text(tr("{0} comes tonight", lad.name), style = inter(15.sp, FontWeight.SemiBold))
-            Text(
-                (if (L.icelandic) "" else "${lad.english}. ") + tr("Leave a shoe in the window."),
-                style = inter(13.sp, color = C.TextMuted),
-            )
+        Canvas(Modifier.size(size * 0.55f)) {
+            val k = this.size.width / 24f
+            scale(k, k, pivot = Offset.Zero) {
+                drawPath(path, ink, style = Stroke(1.8f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            }
         }
     }
 }
+
+private fun Modifier.ladTile(lit: Boolean): Modifier {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+    return this
+        .clip(shape)
+        .then(if (lit) Modifier.background(C.Accent) else Modifier)
+        .border(1.dp, if (lit) Jol.Gold else C.Border, shape)
+}
+
+/** 13 short bars: gold for those in town, half gold for tonight's, dark for those to come. */
+@Composable
+private fun LadBars(inTown: Int, tonight: Int) {
+    Row(Modifier.padding(top = 6.dp).clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (i in 1..13) {
+            val c = when {
+                i <= inTown -> Jol.Gold
+                i == tonight -> Jol.Gold.copy(alpha = 0.45f)
+                else -> C.Border
+            }
+            Canvas(Modifier.width(14.dp).height(4.dp)) { drawRoundRect(c, cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())) }
+        }
+    }
+}
+
+/** Today, 1 December to 6 January: the Yule Lads, with a link to all 13. */
+@Composable
+fun YuleLadNote(state: AppState, date: LocalDate) {
+    val s = Jol.season(date) ?: return
+    val lad: Jol.Lad
+    val label: String
+    val title: String
+    val body: String
+    var lit = false
+    when (s) {
+        is Jol.Before -> {
+            lad = Jol.lads[0]
+            label = tr("Yule Lads")
+            title = if (s.nights == 1) tr("The first Yule Lad comes tomorrow night") else tr("The first Yule Lad comes in {0} nights", s.nights.toString())
+            body = tr("Thirteen come, one each night from 11 December. Stekkjastaur is first.")
+        }
+        is Jol.Tonight -> {
+            lad = Jol.lads[s.n - 1]; lit = true
+            label = tr("Yule Lad · {0} of 13", s.n.toString())
+            title = tr("{0} comes tonight", lad.name)
+            body = (if (L.icelandic) "" else "${lad.english}. ") + lad.trait + " " + tr("Leave a shoe in the window.")
+        }
+        Jol.Eve -> {
+            lad = Jol.lads[12]; lit = true
+            label = tr("All 13 in town")
+            title = tr("{0} came last night", lad.name)
+            body = tr("Keep an eye on your candles. Gleðileg jól!")
+        }
+        is Jol.Leaving -> {
+            lad = Jol.lads[s.n - 1]
+            label = tr("Going home · {0} still in town", (13 - s.n).toString())
+            title = tr("{0} heads home today", lad.name)
+            body = if (s.n == 13) tr("The last one leaves on Þrettándinn. See you next year.") else tr("One leaves each day. The last goes on Þrettándinn, 6 January.")
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().ruleTop().padding(top = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        LadIcon(lad, lit, if (lit) Jol.Gold else C.TextSecondary, 48.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(caps(label), style = mono(12.sp, FontWeight.Medium, if (lit) Jol.Gold else C.TextMuted, 0.08f))
+                Text(title, style = inter(16.sp, FontWeight.SemiBold))
+                Text(body, style = inter(13.sp, color = C.TextSecondary).copy(lineHeight = 18.sp))
+            }
+            val tonightN = (s as? Jol.Tonight)?.n ?: 0
+            LadBars(Jol.inTown(date), tonightN)
+            MonoLink(tr("See all 13"), Modifier.padding(top = 4.dp)) { state.yuleOpen = true }
+        }
+    }
+}
+
+/** More › The Yule Lads: all 13, when each comes, what he does, who's in town and who's tonight. */
+@Composable
+fun YuleLadsSheet(state: AppState) {
+    if (!state.yuleOpen) return
+    SlideSheet(onDismiss = { state.yuleOpen = false }) { close ->
+        val today = remember { LocalDate.now(state.zone) }
+        val inTown = Jol.inTown(today)
+        val season = Jol.season(today)
+        val tonight = (season as? Jol.Tonight)?.n ?: 0
+        val leaving = season is Jol.Leaving
+        StickySheetBody(tr("The Yule Lads"), close) {
+            Text(
+                tr("Thirteen come down from the mountains, one each night from 11 December, and go home one a day from 25 December. Leave a shoe in the window."),
+                style = inter(14.sp, color = C.TextSecondary).copy(lineHeight = 20.sp),
+            )
+            Column(Modifier.fillMaxWidth()) {
+                RuleHeader(tr("In town"), "$inTown / 13")
+                Jol.lads.forEachIndexed { i, lad ->
+                    val n = i + 1
+                    val here = if (leaving) n > (season as Jol.Leaving).n else n <= inTown
+                    val isTonight = n == tonight
+                    val gone = leaving && !here
+                    val dim = !(here || isTonight)
+                    Row(
+                        Modifier.fillMaxWidth().ruleTop(i > 0).padding(vertical = 10.dp)
+                            .semantics(mergeDescendants = true) {},
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Text(n.toString(), style = mono(12.sp, color = C.TextMuted), modifier = Modifier.width(22.dp).padding(top = 12.dp))
+                        LadIcon(lad, isTonight, if (here || isTonight) Jol.Gold else C.TextMuted, 40.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(lad.name, style = inter(15.sp, FontWeight.SemiBold, if (dim) C.TextSecondary else C.Text))
+                            if (!L.icelandic) Text(lad.english, style = inter(12.sp, color = C.TextMuted))
+                            Text(lad.trait, style = inter(13.sp, color = if (dim) C.TextMuted else C.TextSecondary).copy(lineHeight = 18.sp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val day = if (gone) tr("Left {0}", leaveDate(n)) else tr("{0} Dec", (n + 11).toString())
+                            Text(day, style = mono(12.sp, color = C.TextMuted))
+                            when {
+                                isTonight -> Stamp(tr("Tonight"), Jol.Gold)
+                                here -> Text(tr("In town"), style = mono(12.sp, color = Jol.Gold))
+                            }
+                        }
+                    }
+                }
+            }
+            SheetHint(tr("After Christmas they go home in the same order, one a day from 25 December. Kertasníkir is the last to leave, on Þrettándinn, 6 January."))
+        }
+    }
+}
+
+/** "25 Dec" … "6 Jan": the day lad [n] goes home. */
+private fun leaveDate(n: Int): String = if (n <= 7) tr("{0} Dec", (n + 24).toString()) else tr("{0} Jan", (n - 7).toString())
 
 /** The small gold star Trends puts on holiday days. */
 @Composable

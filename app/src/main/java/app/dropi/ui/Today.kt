@@ -136,7 +136,7 @@ fun TodayPage(state: AppState) {
                 }
             }
         }
-        if (C.jol && state.jolLad && Jol.tonight(today) != null) item(key = "jol-lad") { YuleLadNote(today) }
+        if (C.jol && state.jolLad && Jol.season(today) != null) item(key = "jol-lad") { YuleLadNote(state, today) }
         val checks = Schedule.today(state.slots, state.readings, now, state.zone, state.afterMealMinutes, state.meals)
         val meals = state.meals.filter { Instant.ofEpochMilli(it.at).atZone(state.zone).toLocalDate() == today }
         item(key = "strip") { Box(Modifier.padding(top = 4.dp)) { DayStrip(state, checks, todays, meals, now, fmt) } }

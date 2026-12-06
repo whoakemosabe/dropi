@@ -89,7 +89,7 @@ private fun ColumnScope.MyFoodsContent(state: AppState, close: () -> Unit) {
             }
         }
         // Jól: the Christmas foods, ready to log, in the Jól theme and from December to Þrettándinn.
-        if (C.jol || Jol.season(java.time.LocalDate.now(state.zone))) Column(Modifier.fillMaxWidth()) {
+        if (C.jol || Jol.foodSeason(java.time.LocalDate.now(state.zone))) Column(Modifier.fillMaxWidth()) {
             RuleHeader(tr("Christmas foods"), trn(Jol.foods.size, "{0} food", "{0} foods"))
             Jol.foods.forEachIndexed { i, f ->
                 Row(

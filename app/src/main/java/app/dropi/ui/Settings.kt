@@ -105,7 +105,7 @@ private fun ColumnScope.SettingsContent(state: AppState, close: () -> Unit) {
             if (state.theme == "jol") {
                 SettingsRows {
                     SettingsToggleRow(tr("Snowfall"), tr("Stays still in battery saver"), state.jolSnow, first = true) { state.changeJolSnow(it) }
-                    SettingsToggleRow(tr("Yule Lad of the night"), tr("On Today, 11–23 December"), state.jolLad) { state.changeJolLad(it) }
+                    SettingsToggleRow(tr("Yule Lad of the night"), tr("On Today, 1 December to 6 January"), state.jolLad) { state.changeJolLad(it) }
                     SettingsToggleRow(tr("Advent candles"), tr("Your streak shown as candles"), state.jolCandles) { state.changeJolCandles(it) }
                     SettingsToggleRow(tr("Trees and candy canes"), tr("By the bottom bar"), state.jolTrees) { state.changeJolTrees(it) }
                 }
