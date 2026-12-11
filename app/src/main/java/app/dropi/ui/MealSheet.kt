@@ -122,15 +122,49 @@ private class PacketBar {
     var ready by mutableStateOf(false)
     var icon by mutableStateOf<Int?>(R.drawable.lc_check)
     var save: () -> Unit = {}
-    /** A second, quieter button ("Add more to this meal"), or none. */
+    /** Quieter buttons under it: on to the meal screen ("Add other foods"), or none. */
     var more by mutableStateOf<(() -> Unit)?>(null)
+    /** "Scan another": this packet goes into the meal and the camera opens for the next one. */
+    var another by mutableStateOf<(() -> Unit)?>(null)
 }
 
 @Composable
 private fun PacketSaveBar(bar: PacketBar) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PrimaryButton(bar.text, Modifier.fillMaxWidth(), icon = bar.icon, enabled = bar.ready) { bar.save() }
-        bar.more?.let { more -> GhostButton(tr("Add more to this meal"), Modifier.fillMaxWidth(), color = C.AccentText) { if (bar.ready) more() } }
+        val more = bar.more
+        val another = bar.another
+        if (more != null || another != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            another?.let { a -> GhostButton(tr("Scan another"), Modifier.weight(1f), color = C.AccentText) { if (bar.ready) a() } }
+            more?.let { m -> GhostButton(tr("Add other foods"), Modifier.weight(1f), color = C.AccentText) { if (bar.ready) m() } }
+        }
+    }
+}
+
+/**
+ * The foods already in the meal while another packet is scanned into it, as one line
+ * ("In this meal: Skyr, Oat biscuits · 38 g carbs"), with a way back to the meal without this one.
+ */
+@Composable
+private fun SoFar(base: Meal?, skip: Boolean) {
+    if (base == null || base.items.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.M)).background(C.Card).border(1.dp, C.Border, RoundedCornerShape(Corner.M))
+            .padding(start = 14.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Ic(R.drawable.lc_utensils, C.AccentText, 16.dp)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            tr("In this meal: {0} · {1} g carbs", base.items.joinToString(", ") { Foods.display(it.name) }, app.dropi.data.Grams.text(base.carbs)),
+            style = inter(13.sp, color = C.TextSecondary).copy(lineHeight = 18.sp),
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+        )
+        if (skip) Text(
+            tr("Skip this one"),
+            style = inter(13.sp, FontWeight.SemiBold, C.AccentText),
+            modifier = Modifier.heightIn(min = 44.dp).semantics { role = Role.Button }.tap { MealWork.skipPacket() }.padding(start = 10.dp, end = 6.dp, top = 13.dp),
+        )
     }
 }
 
@@ -167,6 +201,7 @@ private fun ColumnScope.MealBody(state: AppState, d: MealWork.Draft, packetBar: 
         is MealWork.Status.Working -> Column(
             Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
+            SoFar(d.base, skip = false)
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(20.dp), color = C.AccentText, strokeWidth = 2.dp)
                 Spacer(Modifier.width(12.dp))
@@ -246,6 +281,7 @@ private fun WordsInput(hint: String, button: String, bar: PacketBar, onDone: (St
         bar.icon = null
         bar.save = { if (text.isNotBlank()) onDone(text) }
         bar.more = null
+        bar.another = null
     }
 }
 
@@ -295,6 +331,7 @@ private fun LabelGrams(
         !read -> why ?: tr("Couldn't read the numbers clearly. Type them from the label's \"{0}\" column, or take the photo again straight on.", per)
         else -> null
     }
+    SoFar(d.base, skip = true)
     if (note != null) Text(note, style = inter(15.sp, FontWeight.SemiBold).copy(lineHeight = 22.sp))
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -463,9 +500,11 @@ private fun LabelGrams(
     // Small ways back: another photo, what the camera read, the barcode.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         var show by remember { mutableStateOf(false) }
-        if (!read && source == "barcode") LabelLink(tr("Scan the label"), C.AccentText) { Launch.mealAction.value = "packet" }
-        else LabelLink(tr("Take the photo again")) { Launch.mealAction.value = "packet" }
-        LabelLink(tr("Pick from photos")) { Launch.mealAction.value = "packet-pick" }
+        // Taken again into the same meal, when this packet is being added to one.
+        val again = if (d.base != null) "packet-add" else "packet"
+        if (!read && source == "barcode") LabelLink(tr("Scan the label"), C.AccentText) { Launch.mealAction.value = again }
+        else LabelLink(tr("Take the photo again")) { Launch.mealAction.value = again }
+        LabelLink(tr("Pick from photos")) { Launch.mealAction.value = "$again-pick" }
         if (seen.isNotEmpty()) LabelLink(if (show) tr("Hide what Dropi read") else tr("What Dropi read")) { show = !show }
         if (code != null) Text(
             if (source == "off") tr("Barcode {0} · data from Open Food Facts (ODbL)", code) else tr("Barcode {0}", code),
@@ -485,7 +524,7 @@ private fun LabelGrams(
     // ---- Save here, or carry on to the meal screen ----
     fun commit() {
         if (keep && eaten != null && key.length >= 2) MealWork.remember(context, eaten)
-        MealWork.labelGrams(context, key, grams, checked, code, packetG?.toDouble())
+        MealWork.labelGrams(context, key, grams, checked, code, packetG?.toDouble(), usual = keep)
     }
     // The pinned bar under the sheet shows these, always in view.
     val saveText = saveMealText(f.name) + " · " + fmtT.time(f.ateAt)
@@ -496,13 +535,17 @@ private fun LabelGrams(
             commit()
             MealWork.draft?.meal?.let { m ->
                 Haptics.confirm(view)
-                state.saveMeal(m.copy(items = m.items.map { it.copy(usual = keep) }), f.ateAt, f.name, d.before, f.old?.id ?: 0)
+                state.saveMeal(m, f.ateAt, f.name, d.before, f.old?.id ?: 0)
                 MealWork.discard()
                 close()
             }
         }
         bar.icon = R.drawable.lc_check
         bar.more = { commit() }
+        bar.another = {
+            commit()
+            Launch.mealAction.value = "packet-add"
+        }
     }
 }
 
@@ -647,18 +690,33 @@ private fun Breakdown(state: AppState, meal: Meal, d: MealWork.Draft, close: () 
                 }
             }
         }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .semantics(mergeDescendants = true) { role = Role.Button }
-                .tap { adding = true }
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Ic(R.drawable.lc_plus, C.AccentText, 16.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(tr("Add a food"), style = inter(15.sp, FontWeight.SemiBold, C.AccentText))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .semantics(mergeDescendants = true) { role = Role.Button }
+                    .tap { adding = true }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Ic(R.drawable.lc_plus, C.AccentText, 16.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(tr("Add a food"), style = inter(15.sp, FontWeight.SemiBold, C.AccentText))
+            }
+            // A packet scanned straight into this meal.
+            Row(
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics(mergeDescendants = true) { role = Role.Button }
+                    .tap { Launch.mealAction.value = "packet-add" }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Ic(R.drawable.lc_scan_barcode, C.AccentText, 16.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(tr("Scan a packet"), style = inter(15.sp, FontWeight.SemiBold, C.AccentText))
+            }
         }
         MealTear(Modifier.padding(top = 2.dp))
 

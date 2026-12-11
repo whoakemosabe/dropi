@@ -4,6 +4,6 @@ Write this list for each release: short, exciting, one line each, written for pe
 the app. It becomes the "Highlights" in the release notes and the app's "What's new" window.
 Only included when this file changed since the last release.
 
-- The Yule Lads in the Jól theme: from 1 December Today shows who comes tonight, with his own drawing, and who's already in town. After Christmas it shows who heads home each day
-- See all 13 Yule Lads, what each one gets up to and when he comes: tap "See all 13" on Today, or More › The Yule Lads
-- Advent candles now work for long streaks too: a tall candle for every five days
+- Scan several packets into one meal: tap "Scan another" after each one, then save them all together
+- "Scan a packet" on the meal screen adds a packet to the meal you're checking
+- Foods named inside a dish no longer take over: "mac n cheese croquettes" is worked out as croquettes, not a slice of cheese

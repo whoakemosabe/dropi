@@ -70,6 +70,8 @@ object MealWork {
         val session: Long = 0,
         /** A packet scanned before, filled in at its usual amount: its barcode (to change that amount). */
         val packet: String? = null,
+        /** The foods already in the meal while one more packet is scanned into it (Scan another). */
+        val base: Meal? = null,
     )
 
     var draft by mutableStateOf<Draft?>(null)
@@ -103,7 +105,33 @@ object MealWork {
     private fun land(id: Long, d: Draft) {
         val now = draft
         // The time it started and the meal being changed carry over.
-        if (now?.id == id) draft = d.copy(started = now.started, forMeal = d.forMeal ?: now.forMeal, name = d.name ?: now.name, before = d.before ?: now.before, session = now.session)
+        if (now?.id != id) return
+        val kept = d.copy(started = now.started, forMeal = d.forMeal ?: now.forMeal, name = d.name ?: now.name, before = d.before ?: now.before, session = now.session, base = d.base ?: now.base)
+        // A packet scanned into a meal: once it's worked out, it joins the foods already there.
+        draft = if (kept.status is Status.Ready && kept.meal != null && kept.base != null) kept.copy(meal = join(kept.base, kept.meal), base = null, packet = null) else kept
+    }
+
+    /** [more] added to the end of [meal]. */
+    private fun join(meal: Meal, more: Meal) = meal.copy(items = meal.items + more.items, rich = meal.rich || more.rich)
+
+    /** An unsaved meal that a packet could be scanned into, or null. */
+    fun pending(): Draft? {
+        val d = draft ?: return null
+        val foods = when (d.status) {
+            is Status.Ready -> d.meal?.items
+            else -> d.base?.items
+        }
+        if (foods.isNullOrEmpty()) return null
+        // A logged meal opened just to look at it isn't waiting for anything.
+        if (d.forMeal != null && d.meal == d.forMeal.meal) return null
+        return d
+    }
+
+    /** Back from the packet being scanned to the meal it was being added to. */
+    fun skipPacket() {
+        val d = draft ?: return
+        val base = d.base ?: return
+        draft = d.copy(id = ++counter, status = Status.Ready, meal = base, base = null, packet = null)
     }
 
     fun usual(context: Context): Map<String, Usual> = Prefs(context).usualFoods
@@ -302,9 +330,17 @@ object MealWork {
      * before goes straight to the meal); no barcode, or one Open Food Facts doesn't know, and the
      * same photo is read as a label, kept for that barcode.
      */
-    fun fromPacket(context: Context, uri: Uri) {
+    fun fromPacket(context: Context, uri: Uri, add: Boolean = false) {
         val ctx = context.applicationContext
-        val id = start(Status.Working(tr("Reading the packet…"), en = "Reading the packet…"))
+        val into = if (add) draft else null
+        val id = if (into != null) {
+            // Scan another: the meal so far waits in [Draft.base] while this packet is worked out.
+            val base = if (into.status is Status.Ready) into.meal else into.base
+            val next = ++counter
+            draft = into.copy(id = next, status = Status.Working(tr("Reading the packet…"), en = "Reading the packet…"), meal = null, photo = null, packet = null, base = base?.takeIf { it.items.isNotEmpty() })
+            open = true
+            next
+        } else start(Status.Working(tr("Reading the packet…"), en = "Reading the packet…"))
         job(ctx) {
             val code = try { Barcodes.read(ctx, uri) } catch (e: Throwable) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -447,7 +483,7 @@ object MealWork {
     }
 
     /** How much of the labelled food was eaten, with the per-100 g numbers as checked or typed. */
-    fun labelGrams(context: Context, name: String, grams: Int, p: Label.Per100, code: String? = null, portion: Double? = null) {
+    fun labelGrams(context: Context, name: String, grams: Int, p: Label.Per100, code: String? = null, portion: Double? = null, usual: Boolean = false) {
         val d = draft ?: return
         // A packet's numbers, as checked or typed, are kept for its barcode, with the amount
         // eaten: next time the scan goes straight to the meal at that amount.
@@ -456,8 +492,9 @@ object MealWork {
             Barcodes.rememberGrams(context, code, grams)
             if (missing == code) missing = null
         }
-        val item = Label.item(name, grams, p)
-        draft = d.copy(status = Status.Ready, meal = Meal(listOf(item), richFor(item), "label"))
+        val item = Label.item(name, grams, p).copy(usual = usual)
+        val one = Meal(listOf(item), richFor(item), "label")
+        draft = d.copy(status = Status.Ready, meal = d.base?.let { join(it, one) } ?: one, base = null)
     }
 
     private fun richFor(item: MealItem) = (item.fat ?: 0.0) >= 25 || (item.protein ?: 0.0) >= 40

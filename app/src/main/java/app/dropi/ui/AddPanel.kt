@@ -252,6 +252,35 @@ private fun AddActionRow(title: String, sub: String?, icon: Int, lead: Boolean =
 }
 
 /**
+ * "Scan a packet" while a meal isn't saved yet: the meal waiting (its name, time, foods, carbs),
+ * and whether the packet goes into it or starts a new meal.
+ */
+@Composable
+private fun PacketIntoSheet(state: AppState, d: MealWork.Draft, onDismiss: () -> Unit, onPick: (add: Boolean) -> Unit) {
+    val ctx = LocalContext.current
+    val meal = (if (d.status is MealWork.Status.Ready) d.meal else d.base) ?: return
+    val name = d.name ?: app.dropi.data.MealEntry.nameFor(d.started, state.zone)
+    val fmt = remember(state.zone) { Fmt(ctx, state.zone) }
+    SubSheet(tr("Scan a packet"), onDismiss, footer = { close ->
+        FooterButtons {
+            PrimaryButton(tr("Add it to this meal"), Modifier.fillMaxWidth(), icon = R.drawable.lc_scan_barcode) { onPick(true) }
+            GhostButton(tr("Start a new meal"), Modifier.fillMaxWidth()) { onPick(false) }
+        }
+    }) {
+        Text(tr("This meal isn't saved yet:"), style = inter(15.sp, FontWeight.SemiBold))
+        Column(
+            Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(Corner.M)).background(C.Card).border(1.dp, C.Border, RoundedCornerShape(Corner.M)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(mealName(name) + " · " + fmt.time(d.started), style = inter(15.sp, FontWeight.SemiBold))
+            Text(meal.items.joinToString(", ") { Foods.display(it.name) }, style = inter(14.sp, color = C.TextSecondary).copy(lineHeight = 20.sp))
+            Text(tr("{0} g carbs", app.dropi.data.Grams.text(meal.carbs)), style = mono(13.sp, color = C.TextMuted))
+        }
+        SheetHint(tr("Add the packet to it, or start a new meal. Starting a new meal clears this one."))
+    }
+}
+
+/**
  * Where the camera, photo picker and label scan start from, wherever the request came from
  * (the + panel, a reminder, a shortcut, the widget, a shared photo). Always on screen, so the
  * result lands even after the panel that asked has closed.
@@ -264,6 +293,10 @@ fun MealLaunchers(state: AppState) {
     var shot by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var labelShot by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var meterShot by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    // The packet being photographed goes into the meal already open (Scan another).
+    var packetAdd by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // "Scan a packet" while a meal isn't saved yet: into that meal, or a new one?
+    var askPacket by remember { mutableStateOf<String?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // What to do once the on-device model is ready (null: nothing waiting).
     var afterAi by remember { mutableStateOf<String?>(null) }
@@ -277,10 +310,10 @@ fun MealLaunchers(state: AppState) {
     // One photo of a packet, either side: barcode first, then the label.
     val packetCamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val u = labelShot
-        if (u != null && (ok || Scan.saved(context, "packet.jpg"))) MealWork.fromPacket(context, android.net.Uri.parse(u))
+        if (u != null && (ok || Scan.saved(context, "packet.jpg"))) MealWork.fromPacket(context, android.net.Uri.parse(u), add = packetAdd)
     }
     val packetPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) MealWork.fromPacket(context, uri)
+        if (uri != null) MealWork.fromPacket(context, uri, add = packetAdd)
     }
     val barcodeCamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val u = labelShot
@@ -324,12 +357,16 @@ fun MealLaunchers(state: AppState) {
                 try { camera.launch(u) } catch (e: android.content.ActivityNotFoundException) { state.mealNote = tr("No camera app found.") }
             }
             "pick" -> picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            "packet" -> {
+            "packet", "packet-add", "packet-new" -> {
+                packetAdd = action == "packet-add"
                 val u = Scan.photoUri(context, "packet.jpg")
                 labelShot = u.toString()
                 try { packetCamera.launch(u) } catch (e: android.content.ActivityNotFoundException) { state.mealNote = tr("No camera app found.") }
             }
-            "packet-pick" -> packetPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            "packet-pick", "packet-add-pick" -> {
+                packetAdd = action == "packet-add-pick"
+                packetPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
             "manual" -> MealWork.manual()
             "label-pick" -> labelPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             "barcode-pick" -> barcodePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -368,7 +405,16 @@ fun MealLaunchers(state: AppState) {
             Ai.refresh(context)
             if (!Ai.usable) { afterAi = want; return@LaunchedEffect }
         }
+        // A meal not saved yet: ask before a packet starts a new one beside it.
+        if (want == "packet" && MealWork.pending() != null) { askPacket = want; return@LaunchedEffect }
         run(want)
+    }
+
+    if (askPacket != null) MealWork.pending()?.let { d ->
+        PacketIntoSheet(state, d, onDismiss = { askPacket = null }) { add ->
+            askPacket = null
+            run(if (add) "packet-add" else "packet-new")
+        }
     }
 
     afterAi?.let { pending ->

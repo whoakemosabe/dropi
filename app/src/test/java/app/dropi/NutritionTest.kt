@@ -97,6 +97,16 @@ class BasicsAndGramsTest {
     }
 
     @Test
+    fun basicsOnlyMatchTheDishItself() {
+        // A basic named inside a dish isn't the dish: these go to the AI, not a slice of cheese.
+        assertEquals(null, app.dropi.data.Basics.find("mac n cheese croquettes"))
+        assertEquals(null, app.dropi.data.Basics.find("mac & cheese"))
+        assertEquals("toast", app.dropi.data.Basics.find("toast with jam")?.name)
+        assertEquals("skyr", app.dropi.data.Basics.find("skyr með rjóma")?.name)
+        assertEquals("cheese", app.dropi.data.Basics.find("cheese")?.name)
+    }
+
+    @Test
     fun gramsKeepOneDecimal() {
         assertEquals("12.5", app.dropi.data.Grams.text(12.46))
         assertEquals("12", app.dropi.data.Grams.text(12.0))

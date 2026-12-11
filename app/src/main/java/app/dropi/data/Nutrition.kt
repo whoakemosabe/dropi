@@ -555,8 +555,17 @@ object Basics {
         return FoodNames.english(name)?.let { match(it) }
     }
 
+    /** Where a dish's own name stops and what came with it starts: "toast with jam", "skyr með rjóma", "mac & cheese". */
+    private val joiners = Regex("\\s+(with|and|plus|in|on|og|með|í|á|[&+])\\s+")
+
+    /**
+     * The basic food is the dish's last word, before any "with…": "hard boiled eggs" is egg and
+     * "toast with jam" is toast, but "mac n cheese croquettes" is croquettes, not cheese (which
+     * would give it a slice of cheese's numbers).
+     */
     private fun match(name: String): MealItem? {
-        val n = " " + name.lowercase(Locale.ROOT) + " "
-        return table.firstOrNull { b -> Regex("(?<![\\p{L}])${Regex.escape(b.name)}(e?s)?(?![\\p{L}])").containsMatchIn(n) }
+        val head = name.lowercase(Locale.ROOT).trim().split(joiners).first().trim()
+        val n = " $head "
+        return table.firstOrNull { b -> Regex("(?<![\\p{L}])${Regex.escape(b.name)}(e?s)?\\s*$").containsMatchIn(n) }
     }
 }
