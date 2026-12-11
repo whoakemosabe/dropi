@@ -113,9 +113,11 @@ object FoodDb {
             if (brand.containsMatchIn(f.name)) s += 25
             return s
         }
-        return all.asSequence()
-            .mapNotNull { f -> (score(f, q) ?: en?.let { score(f, it)?.plus(3) })?.let { f to it } }
+        fun find(q: List<String>) = all.asSequence()
+            .mapNotNull { f -> score(f, q)?.let { f to it } }
             .sortedWith(compareBy<Pair<Food, Int>> { it.second }.thenBy { it.first.name.length })
             .take(limit).map { it.first }.toList()
+        // The words as typed first; the English food only when they find nothing ("kartöflur").
+        return find(q).ifEmpty { en?.let(::find).orEmpty() }
     }
 }
