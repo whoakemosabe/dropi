@@ -564,7 +564,8 @@ object Basics {
      * would give it a slice of cheese's numbers).
      */
     private fun match(name: String): MealItem? {
-        val head = name.lowercase(Locale.ROOT).trim().split(joiners).first().trim()
+        val head = name.lowercase(Locale.ROOT).trim().split(joiners).first().split(',', '(').first()
+            .replace(Regex("(\\s+(x?[\\d.,½¼¾]+\\s*(x|g|gr|ml|dl|cl|l|kg)?\\.?))+$"), "").trim()
         val n = " $head "
         return table.firstOrNull { b -> Regex("(?<![\\p{L}])${Regex.escape(b.name)}(e?s)?\\s*$").containsMatchIn(n) }
     }

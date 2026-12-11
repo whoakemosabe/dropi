@@ -637,7 +637,7 @@ fun MealDraftCard(state: AppState) {
                 caps(tr("Discard")),
                 style = mono(12.sp, FontWeight.Medium, C.TextSecondary, 0.06f),
                 modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(Corner.S)).semantics { role = Role.Button }
-                    .tap { MealWork.discard(); if (d.meal?.items?.isNotEmpty() == true) state.offerUndo(tr("Meal cleared")) { MealWork.restore(d) } }.padding(horizontal = 10.dp, vertical = 16.dp),
+                    .tap { MealWork.discard(); if ((d.meal ?: d.base)?.items?.isNotEmpty() == true) state.offerUndo(tr("Meal cleared")) { MealWork.restore(d) } }.padding(horizontal = 10.dp, vertical = 16.dp),
             )
         }
         BannerAction(tr("Open")) { MealWork.open = true }

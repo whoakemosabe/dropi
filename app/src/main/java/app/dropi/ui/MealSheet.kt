@@ -474,9 +474,11 @@ private fun LabelGrams(
                 style = mono(12.sp, color = C.TextSecondary),
             )
             // The likely peak, as on the meal screen: this screen saves the meal itself.
-            val meal = Meal(listOf(eaten), (eaten.fat ?: 0.0) >= 25 || (eaten.protein ?: 0.0) >= 40, "label")
+            val one = Meal(listOf(eaten), (eaten.fat ?: 0.0) >= 25 || (eaten.protein ?: 0.0) >= 40, "label")
+            // Scanned into a meal: the peak is the whole meal's.
+            val meal = d.base?.let { b -> b.copy(items = b.items + eaten, rich = b.rich || one.rich) } ?: one
             val start = f.start
-            val est = remember(start?.mmol, key, grams) { start?.let { MealHistory.estimate(it.mmol, meal.foods, state.measured) } }
+            val est = remember(start?.mmol, key, grams, d.base) { start?.let { MealHistory.estimate(it.mmol, meal.foods, state.measured) } }
             val perGram = remember(state.measured, state.meals, f.name) { app.dropi.data.Learning.perGramFor(state.measured, state.meals, f.name) }
             val curve = app.dropi.data.MealCurve.predict(meal, perGram, est, state.learning.peakMin)
             if (curve != null) {
@@ -491,7 +493,7 @@ private fun LabelGrams(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                Text(tr("An estimate, not advice."), style = inter(12.sp, color = C.TextMuted))
+                Text(if (d.base != null) tr("For the whole meal. An estimate, not advice.") else tr("An estimate, not advice."), style = inter(12.sp, color = C.TextMuted))
             }
         }
     }

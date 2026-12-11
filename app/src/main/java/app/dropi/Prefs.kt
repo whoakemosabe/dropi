@@ -251,6 +251,11 @@ class Prefs(context: Context) {
             putString("usual_foods", o.toString())
         }
 
+    /** The meal a packet is being scanned into, kept while the camera is open (Android may close Dropi then). */
+    var packetMeal: String?
+        get() = p.getString("packet_meal", null)
+        set(v) = p.edit { if (v == null) remove("packet_meal") else putString("packet_meal", v) }
+
     /** Whole meals the person saved by name ("My breakfast" → its foods), newest last, at most 50. */
     var savedMeals: Map<String, app.dropi.data.Meal>
         get() = try {

@@ -359,12 +359,14 @@ fun MealLaunchers(state: AppState) {
             "pick" -> picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             "packet", "packet-add", "packet-new" -> {
                 packetAdd = action == "packet-add"
+                if (packetAdd) MealWork.keepForCamera(context)
                 val u = Scan.photoUri(context, "packet.jpg")
                 labelShot = u.toString()
                 try { packetCamera.launch(u) } catch (e: android.content.ActivityNotFoundException) { state.mealNote = tr("No camera app found.") }
             }
             "packet-pick", "packet-add-pick" -> {
                 packetAdd = action == "packet-add-pick"
+                if (packetAdd) MealWork.keepForCamera(context)
                 packetPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
             "manual" -> MealWork.manual()

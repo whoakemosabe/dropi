@@ -127,6 +127,31 @@ object MealWork {
         return d
     }
 
+    /**
+     * Before the camera opens for one more packet: the meal so far, kept on the phone, so it isn't
+     * lost if Android closes Dropi while the camera is open. Not for a logged meal being changed.
+     */
+    fun keepForCamera(context: Context) {
+        val d = draft
+        val m = d?.let { if (it.status is Status.Ready) it.meal else it.base }?.takeIf { it.items.isNotEmpty() }
+        Prefs(context).packetMeal = if (d == null || m == null || d.forMeal != null) null else org.json.JSONObject()
+            .put("meal", m.toJson()).put("started", d.started).put("name", d.name ?: "").put("before", d.before ?: -1L)
+            .put("at", System.currentTimeMillis()).toString()
+    }
+
+    /** The meal kept by [keepForCamera], when Dropi was closed meanwhile (at most an hour ago). */
+    private fun keptForCamera(ctx: Context): Draft? {
+        val s = Prefs(ctx).packetMeal ?: return null
+        return try {
+            val o = org.json.JSONObject(s)
+            if (System.currentTimeMillis() - o.getLong("at") > 3_600_000L) return null
+            val m = Meal.fromJson(o.getString("meal"))?.takeIf { it.items.isNotEmpty() } ?: return null
+            val id = ++counter
+            Draft(id, Status.Ready, m, started = o.getLong("started"), name = o.optString("name").ifBlank { null },
+                before = o.optLong("before", -1L).takeIf { it >= 0 }, session = id)
+        } catch (e: Exception) { null }
+    }
+
     /** Back from the packet being scanned to the meal it was being added to. */
     fun skipPacket() {
         val d = draft ?: return
@@ -332,7 +357,9 @@ object MealWork {
      */
     fun fromPacket(context: Context, uri: Uri, add: Boolean = false) {
         val ctx = context.applicationContext
-        val into = if (add) draft else null
+        // Android may have closed Dropi while the camera was open: the meal kept for it comes back.
+        val into = if (add) draft ?: keptForCamera(ctx) else null
+        Prefs(ctx).packetMeal = null
         val id = if (into != null) {
             // Scan another: the meal so far waits in [Draft.base] while this packet is worked out.
             val base = if (into.status is Status.Ready) into.meal else into.base

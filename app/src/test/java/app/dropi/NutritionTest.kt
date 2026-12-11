@@ -104,6 +104,9 @@ class BasicsAndGramsTest {
         assertEquals("toast", app.dropi.data.Basics.find("toast with jam")?.name)
         assertEquals("skyr", app.dropi.data.Basics.find("skyr með rjóma")?.name)
         assertEquals("cheese", app.dropi.data.Basics.find("cheese")?.name)
+        assertEquals("rice", app.dropi.data.Basics.find("rice 200 g")?.name)
+        assertEquals("banana", app.dropi.data.Basics.find("banana x2")?.name)
+        assertEquals("potato", app.dropi.data.Basics.find("potatoes, boiled")?.name)
     }
 
     @Test
