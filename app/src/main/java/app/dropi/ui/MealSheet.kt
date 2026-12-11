@@ -1484,6 +1484,11 @@ private fun AddFoodDialog(
     var edited by remember { mutableStateOf<MealItem?>(null) }
     // Remember these numbers as "my <food>": on already when it's one the person has saved.
     var keep by remember(key) { mutableStateOf(key in usual) }
+    // The big food list (USDA), to search and pick from. Only a pick uses it: it never fills a
+    // food in by itself, so the usual order (My foods, last time, Dropi's list, the AI) is unchanged.
+    var db by remember { mutableStateOf<List<app.dropi.data.FoodDb.Food>>(emptyList()) }
+    LaunchedEffect(Unit) { db = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.dropi.data.FoodDb.load(context) } }
+    var picked by remember(key) { mutableStateOf<app.dropi.data.FoodDb.Food?>(null) }
 
     // Get the model loading now, so it's ready by the time the name is typed.
     LaunchedEffect(Unit) { app.dropi.work.Ai.warm(context) }
@@ -1501,6 +1506,10 @@ private fun AddFoodDialog(
         looking = false
         if (key.length < 2) { base = null; return@LaunchedEffect }
         if (byWeight != null) return@LaunchedEffect
+        // A food picked from the list, with no other amount typed: its numbers stay.
+        if (picked != null && !(other && otherPortion.isNotBlank())) return@LaunchedEffect
+        // An amount that isn't in grams ("2 slices") for a picked food: looked up the usual way.
+        picked = null
         val portion = otherPortion.trim().takeIf { other && it.isNotEmpty() }
         val u = usual[key]
         val basic = app.dropi.data.Basics.find(key)
@@ -1551,7 +1560,11 @@ private fun AddFoodDialog(
     }) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel(tr("What is it?"))
-            FieldBox(name, tr("e.g. hard boiled egg"), label = tr("What is it?"), onDone = { askNow++ }) { name = it.take(40) }
+            FieldBox(name, tr("e.g. hard boiled egg"), label = tr("What is it?"), onDone = { askNow++ }) {
+                // A new name after a pick: the picked food's amount doesn't carry over.
+                if (picked != null && Foods.normalize(it) != key) { other = false; otherPortion = "" }
+                name = it.take(40)
+            }
         }
         // One tap: your saved foods first (most used first), then the foods you log most. While a
         // name is typed, only the ones that match it.
@@ -1576,19 +1589,81 @@ private fun AddFoodDialog(
             }
         }
 
+        // The food list: matches for the name, one tap to use its numbers.
+        val matches by androidx.compose.runtime.produceState(emptyList<app.dropi.data.FoodDb.Food>(), db, key, picked) {
+            value = if (picked != null || key.length < 2 || db.isEmpty()) emptyList()
+                else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.dropi.data.FoodDb.search(db, name) }
+        }
+        val pick = picked
+        if (pick != null) {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.M)).background(C.Card).border(1.dp, C.Border, RoundedCornerShape(Corner.M))
+                    .padding(start = 14.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Ic(R.drawable.lc_check, C.InRange, 16.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(pick.name, style = inter(13.sp, color = C.TextSecondary).copy(lineHeight = 18.sp), modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+                Text(
+                    tr("Change"),
+                    style = inter(13.sp, FontWeight.SemiBold, C.AccentText),
+                    modifier = Modifier.heightIn(min = 44.dp).semantics { role = Role.Button }.tap {
+                        picked = null; base = null; other = false; otherPortion = ""; askNow++
+                    }.padding(start = 10.dp, end = 6.dp, top = 13.dp),
+                )
+            }
+        } else if (matches.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                FieldLabel(tr("From the food list"))
+                matches.forEach { f ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).ruleTop()
+                            .semantics(mergeDescendants = true) { role = Role.Button }
+                            .tap {
+                                Haptics.tap(view)
+                                picked = f
+                                edited = null
+                                base = f.item(key)
+                                from = tr("From the food list (USDA)")
+                                qty = 1.0
+                                // Its most common portion first, in grams; 100 g when it has none.
+                                val first = f.portions.firstOrNull()
+                                other = first != null
+                                otherPortion = first?.let { "${it.second} g" } ?: ""
+                            }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(f.name, style = inter(14.sp).copy(lineHeight = 19.sp), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(12.dp))
+                        Text(tr("{0} g / 100 g", app.dropi.data.Grams.text(f.carbs)), style = mono(12.sp, color = C.TextMuted))
+                    }
+                }
+                Text(tr("Carbs per 100 g, fibre taken off. Data: USDA FoodData Central."), style = inter(12.sp, color = C.TextMuted), modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+
         if (key.length >= 2) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FieldLabel(tr("How much?"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val b = base
-                    if (b != null && !other) {
+                    if (pick != null) {
+                        // The picked food's own portions, in grams, then 100 g.
+                        (pick.portions.take(3) + ("" to 100)).distinctBy { it.second }.forEach { (label, g) ->
+                            Chip(if (label.isEmpty()) "$g g" else "$label · $g g", selected = (other && otherPortion == "$g g") || (!other && g == 100)) {
+                                Haptics.tap(view); other = true; otherPortion = "$g g"; edited = null
+                            }
+                        }
+                    } else if (b != null && !other) {
                         listOf(1.0, 2.0, 3.0).forEach { q ->
                             Chip(b.withQty(q).portionShown(), selected = qty == q) { Haptics.tap(view); qty = q; edited = null }
                         }
                     }
-                    Chip(tr("Other amount"), selected = other || b == null) { other = !other || b == null; edited = null }
+                    if (pick == null) Chip(tr("Other amount"), selected = other || b == null) { other = !other || b == null; edited = null }
                 }
-                if (other || base == null) FieldBox(otherPortion, tr("e.g. 150 g, 1 bowl, a handful"), label = tr("How much"), onDone = { askNow++ }) { otherPortion = it.take(30); other = true }
+                if (pick != null) FieldBox(otherPortion, tr("Or type the grams, e.g. 150 g"), label = tr("How much"), onDone = { askNow++ }) { otherPortion = it.take(30); other = true }
+                else if (other || base == null) FieldBox(otherPortion, tr("e.g. 150 g, 1 bowl, a handful"), label = tr("How much"), onDone = { askNow++ }) { otherPortion = it.take(30); other = true }
             }
 
             Column(

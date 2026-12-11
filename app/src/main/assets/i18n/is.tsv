@@ -1398,3 +1398,9 @@ Start a new meal	Byrja nýja máltíð
 This meal isn't saved yet:	Þessi máltíð er ekki vistuð enn:
 Add the packet to it, or start a new meal. Starting a new meal clears this one.	Bættu pakkanum við hana eða byrjaðu nýja máltíð. Ný máltíð hreinsar þessa út.
 For the whole meal. An estimate, not advice.	Fyrir alla máltíðina. Áætlun, ekki ráðgjöf.
+Change	Breyta
+From the food list	Úr matvælalistanum
+From the food list (USDA)	Úr matvælalistanum (USDA)
+{0} g / 100 g	{0} g / 100 g
+Carbs per 100 g, fibre taken off. Data: USDA FoodData Central.	Kolvetni í 100 g, án trefja. Gögn: USDA FoodData Central. Heitin eru á ensku.
+Or type the grams, e.g. 150 g	Eða skrifaðu grömmin, t.d. 150 g

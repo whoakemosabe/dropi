@@ -1,0 +1,12 @@
+Food list in "Add a food": app/src/main/assets/foods/usda.tsv
+
+Source: U.S. Department of Agriculture, Agricultural Research Service. FoodData Central,
+SR Legacy (April 2018). https://fdc.nal.usda.gov/
+
+USDA FoodData Central data are in the public domain and not copyrighted. They are published
+under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). USDA asks that
+FoodData Central is named as the source.
+
+Changes: only the name, carbohydrate (net of fibre), sugars, fibre, protein and fat per 100 g and
+up to four portions are kept; baby foods, American Indian/Alaska Native foods and quality-control
+samples are left out. Built by tools/build_foods.py.
