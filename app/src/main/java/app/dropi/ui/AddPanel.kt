@@ -401,8 +401,12 @@ fun MealLaunchers(state: AppState) {
         if (want == null) return@LaunchedEffect
         Launch.mealAction.value = null
         state.addOpen = false
-        // A label or meter is read by the text scanner and works on every phone; the rest needs the model.
-        val needsModel = want !in setOf("label", "barcode", "label-pick", "barcode-pick", "draft", "meter")
+        // A packet, label, barcode or meter is read by the phone's scanners and works on every phone
+        // (the model only helps with a hard label when it's ready); the rest needs the model.
+        val needsModel = want !in setOf(
+            "label", "barcode", "label-pick", "barcode-pick", "draft", "meter",
+            "packet", "packet-pick", "packet-add", "packet-add-pick", "packet-new",
+        )
         if (needsModel && !Ai.usable) {
             Ai.refresh(context)
             if (!Ai.usable) { afterAi = want; return@LaunchedEffect }
